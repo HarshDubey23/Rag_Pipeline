@@ -13,26 +13,18 @@ import os
 
 import streamlit as st
 
-# --- Bridge Streamlit secrets -> environment variable (needed on cloud) -----
-# Locally, rag.py reads the key from .env. On Streamlit Cloud there is no
-# .env file, so we copy the secret into os.environ BEFORE importing rag.
+from dotenv import load_dotenv
+
+# Prefer process configuration, then a local .env, then Streamlit Cloud secrets.
+load_dotenv()
 if not os.getenv("Gemini_API_Key"):
     try:
         os.environ["Gemini_API_Key"] = str(st.secrets["Gemini_API_Key"]).strip()
-    except Exception:
-        pass  # handled below
+    except (FileNotFoundError, KeyError):
+        pass
 
 if not os.getenv("Gemini_API_Key"):
-    try:
-        present = list(st.secrets.keys())
-    except Exception:
-        present = []
-    st.error(
-        "Gemini_API_Key is missing. Locally: add it to the .env file. "
-        "On Streamlit Cloud: Manage app -> Settings -> Secrets, then add "
-        'Gemini_API_Key = "your-key" (with quotes), Save, then REBOOT the app. '
-        f"(Secret keys currently visible to the app: {present})"
-    )
+    st.error("Set Gemini_API_Key in your local .env or in Streamlit Cloud secrets, then restart the app.")
     st.stop()
 
 import rag  # noqa: E402  (import AFTER the env bridge above)
